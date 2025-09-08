@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GRE Quant Practice</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .quiz-container {
+            max-width: 768px;
+            margin: 4rem auto;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .option-button {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 0.75rem;
+            font-size: 1.125rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: left;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="quiz-container">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <h1 class="text-3xl font-bold text-gray-800">GRE Quant Practice</h1>
+            <div id="timer" class="text-2xl font-bold text-gray-600">0</div>
+        </div>
+
+        <div id="question-area" class="text-lg text-gray-700 mb-6">
+            <!-- Question text will be displayed here -->
+        </div>
+
+        <div id="options-area" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Options will be displayed here -->
+        </div>
+
+        <div id="feedback-area" class="mt-6 p-4 rounded-lg text-white font-semibold hidden">
+            <!-- Feedback and explanation will be displayed here -->
+        </div>
+
+        <div id="button-area" class="flex justify-center mt-6 hidden">
+            <button id="next-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 transition duration-300">Next Question</button>
+        </div>
+
+        <div id="summary-area" class="text-center hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Complete!</h2>
+            <div class="text-xl">
+                <p>Correct Answers: <span id="correct-count" class="text-green-600 font-bold"></span></p>
+                <p>Incorrect Answers: <span id="incorrect-count" class="text-red-600 font-bold"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // The array of questions. This is the only part you need to modify to add more questions.
+        // I will provide the next set of questions in this format.
+        const questions = [];
+
+        let currentQuestionIndex = 0;
+        let correctCount = 0;
+        let incorrectCount = 0;
+        let timerInterval;
+        let elapsedTime = 0; // Stopwatch time in seconds
+
+        // Element references
+        const quizContainer = document.getElementById('quiz-container');
+        const timerEl = document.getElementById('timer');
+        const questionArea = document.getElementById('question-area');
+        const optionsArea = document.getElementById('options-area');
+        const feedbackArea = document.getElementById('feedback-area');
+        const buttonArea = document.getElementById('button-area');
+        const nextBtn = document.getElementById('next-btn');
+        const summaryArea = document.getElementById('summary-area');
+        const correctCountEl = document.getElementById('correct-count');
+        const incorrectCountEl = document.getElementById('incorrect-count');
+
+        const startQuiz = () => {
+            if (questions.length === 0) {
+                questionArea.innerHTML = '<p class="text-center text-gray-500">No questions available. Please provide a screenshot to add them!</p>';
+                return;
+            }
+            showQuestion(currentQuestionIndex);
+        };
+
+        const showQuestion = (index) => {
+            resetState();
+            const q = questions[index];
+            questionArea.innerHTML = `<p>${q.question}</p>`;
+            
+            q.options.forEach(option => {
+                const button = document.createElement('button');
+                button.innerHTML = option;
+                button.classList.add('option-button', 'bg-gray-200', 'hover:bg-gray-300', 'text-gray-800');
+                button.addEventListener('click', () => checkAnswer(option));
+                optionsArea.appendChild(button);
+            });
+            startTimer();
+        };
+
+        const resetState = () => {
+            clearInterval(timerInterval);
+            elapsedTime = 0;
+            timerEl.textContent = elapsedTime;
+            optionsArea.innerHTML = '';
+            feedbackArea.classList.add('hidden');
+            feedbackArea.textContent = '';
+            buttonArea.classList.add('hidden');
+        };
+
+        const startTimer = () => {
+            timerInterval = setInterval(() => {
+                elapsedTime++;
+                timerEl.textContent = elapsedTime;
+            }, 1000);
+        };
+
+        const checkAnswer = (selectedOption) => {
+            clearInterval(timerInterval);
+            const q = questions[currentQuestionIndex];
+            const isCorrect = (selectedOption === q.answer);
+
+            if (isCorrect) {
+                correctCount++;
+                feedbackArea.classList.remove('bg-red-500');
+                feedbackArea.classList.add('bg-green-500');
+                feedbackArea.textContent = 'Correct!';
+                feedbackArea.classList.remove('hidden');
+                setTimeout(nextQuestion, 1500); // Wait a bit before moving on
+            } else {
+                incorrectCount++;
+                feedbackArea.classList.remove('bg-green-500');
+                feedbackArea.classList.add('bg-red-500');
+                feedbackArea.innerHTML = `Incorrect. The correct answer was ${q.answer}.<br><br><strong>Explanation:</strong> ${q.explanation}`;
+                feedbackArea.classList.remove('hidden');
+                showNextButton();
+            }
+
+            // Disable all option buttons
+            Array.from(optionsArea.children).forEach(button => {
+                button.disabled = true;
+            });
+        };
+
+        const showNextButton = () => {
+            buttonArea.classList.remove('hidden');
+            nextBtn.onclick = nextQuestion;
+        };
+
+        const nextQuestion = () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion(currentQuestionIndex);
+            } else {
+                showSummary();
+            }
+        };
+
+        const showSummary = () => {
+            quizContainer.classList.add('hidden');
+            summaryArea.classList.remove('hidden');
+            correctCountEl.textContent = correctCount;
+            incorrectCountEl.textContent = incorrectCount;
+        };
+
+        document.addEventListener('DOMContentLoaded', startQuiz);
+    </script>
+
+</body>
+</html>
